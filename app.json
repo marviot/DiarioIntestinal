@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "Diário Intestinal",
+    "slug": "diario-intestinal",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "diariointestinal",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.diariointestinal.app"
+    },
+    "android": {
+      "package": "com.diariointestinal.app",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O app usa a câmera para fotografar alimentos e fezes para o diário."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O app acessa suas fotos para anexar imagens aos registros."
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "98d1cdc3-ee25-44e3-bfd6-be1776904c69"
+      }
+    }
+  }
+}
