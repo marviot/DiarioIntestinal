@@ -45,7 +45,13 @@ export default function RegistrarSensacao() {
 
   async function carregar() {
     const lista = await listarSensacoes();
-    setCatalogo(lista.map((s) => ({ id: s.id, nome: s.nome })));
+    setCatalogo(
+      lista.map((s) => ({
+        id: s.id,
+        nome: s.nome,
+        descricao: s.descricao ?? undefined,
+      }))
+    );
     if (editandoId) {
       const registro = await obterRegistroSensacao(editandoId);
       const ids = await obterSensacaoIds(editandoId);
@@ -74,7 +80,13 @@ export default function RegistrarSensacao() {
     const novoId = await adicionarSensacao(nome);
     setModalVisivel(false);
     const lista = await listarSensacoes();
-    setCatalogo(lista.map((s) => ({ id: s.id, nome: s.nome })));
+    setCatalogo(
+      lista.map((s) => ({
+        id: s.id,
+        nome: s.nome,
+        descricao: s.descricao ?? undefined,
+      }))
+    );
     setSelecionados((prev) => new Set(prev).add(novoId));
   }
 
@@ -104,6 +116,9 @@ export default function RegistrarSensacao() {
 
       <Text variant="labelLarge" style={{ marginTop: 8 }}>
         Sensações (selecione todas que se aplicam)
+      </Text>
+      <Text variant="bodySmall" style={{ color: '#666', marginBottom: 4 }}>
+        Toque no ícone ⓘ para ver como a pessoa costuma descrever cada sensação.
       </Text>
       <CheckboxList itens={catalogo} selecionados={selecionados} onToggle={toggle} />
 

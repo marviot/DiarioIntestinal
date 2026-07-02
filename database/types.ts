@@ -66,6 +66,7 @@ export interface CatalogoAlimento {
 export interface CatalogoSensacao {
   id: number;
   nome: string;
+  descricao: string | null;
   predefinido: number; // 0 | 1
   ativo: number; // 0 | 1
 }
