@@ -17,6 +17,7 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(DB_NAME);
   await db.execAsync('PRAGMA foreign_keys = ON;');
   await criarTabelas(db);
+  await migrarSchema(db);
   await seedCatalogo(db);
   dbInstance = db;
   return db;
@@ -35,6 +36,7 @@ async function criarTabelas(db: SQLite.SQLiteDatabase): Promise<void> {
     CREATE TABLE IF NOT EXISTS catalogo_sensacoes (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       nome TEXT UNIQUE NOT NULL,
+      descricao TEXT,
       predefinido INTEGER NOT NULL DEFAULT 0,
       ativo INTEGER NOT NULL DEFAULT 1
     );
@@ -122,21 +124,112 @@ const SEED_ALIMENTOS: { nome: string; categoria: CategoriaAlimento }[] = [
   { nome: 'Pimenta', categoria: 'Temperos' },
 ];
 
-// RN009 — catálogo de sensações pré-populado.
-const SEED_SENSACOES: string[] = [
-  'Cólica',
-  'Distensão abdominal',
-  'Gases / flatulência',
-  'Azia / queimação',
-  'Náusea',
-  'Diarreia',
-  'Constipação / prisão de ventre',
-  'Dor abdominal difusa',
-  'Urgência para evacuar',
-  'Borborismos (barriga roncando)',
-  'Refluxo',
-  'Sensação de evacuação incompleta',
+// RN009 — catálogo de sensações pré-populado, com a descrição de
+// "como a pessoa costuma descrever" cada sensação.
+const SEED_SENSACOES: { nome: string; descricao: string }[] = [
+  {
+    nome: 'Barulhos na barriga',
+    descricao:
+      'Parece que a barriga está "roncando", "borbulhando" ou "conversando". Dá para ouvir ou sentir os movimentos do intestino.',
+  },
+  {
+    nome: 'Borbulhamento',
+    descricao:
+      'Sensação de bolhas andando dentro da barriga, como água fervendo ou refrigerante borbulhando.',
+  },
+  {
+    nome: 'Movimentação intestinal',
+    descricao:
+      'Dá a impressão de que algo está andando ou se mexendo dentro da barriga. Não é dor, apenas o intestino trabalhando.',
+  },
+  {
+    nome: 'Gases presos',
+    descricao:
+      'Sensação de que há ar acumulado que não consegue sair. Pode causar pressão ou desconforto.',
+  },
+  {
+    nome: 'Estufamento',
+    descricao:
+      'A barriga parece cheia, dura ou "inchada", mesmo sem ter comido muito. A roupa pode ficar mais apertada.',
+  },
+  {
+    nome: 'Empachamento',
+    descricao:
+      'Sensação de que a comida ficou "parada" no estômago ou de estar muito cheio após comer pouco.',
+  },
+  {
+    nome: 'Pressão na barriga',
+    descricao:
+      'Parece que algo está empurrando por dentro, como se houvesse peso no abdômen.',
+  },
+  {
+    nome: 'Pontadas',
+    descricao: 'Pequenas fisgadas rápidas em um ponto específico da barriga.',
+  },
+  {
+    nome: 'Cólica',
+    descricao:
+      'Dor que vai e volta em ondas, como um aperto forte que depois alivia.',
+  },
+  {
+    nome: 'Ardência',
+    descricao: 'Sensação de queimação ou calor em alguma parte da barriga.',
+  },
+  {
+    nome: 'Sensação de revirar',
+    descricao:
+      'Parece que o intestino está "virando", "embrulhando" ou muito agitado.',
+  },
+  {
+    nome: 'Vontade urgente de evacuar',
+    descricao:
+      'Dá a impressão de que é preciso correr para o banheiro, mesmo que saia pouca quantidade de fezes.',
+  },
+  {
+    nome: 'Evacuação incompleta',
+    descricao:
+      'Depois de evacuar, fica a sensação de que ainda restou fezes no intestino e seria necessário voltar ao banheiro.',
+  },
+  {
+    nome: 'Peso na parte baixa da barriga',
+    descricao:
+      'Sensação de pressão ou peso abaixo do umbigo, próximo à região da bexiga ou do reto.',
+  },
+  {
+    nome: 'Contrações',
+    descricao:
+      'Parece que o intestino aperta e relaxa sozinho, como pequenos espasmos ou "puxões".',
+  },
+  {
+    nome: 'Tremores internos',
+    descricao:
+      'Sensação de vibração ou tremor dentro da barriga, sem que seja visível por fora.',
+  },
+  {
+    nome: 'Barriga "falando"',
+    descricao:
+      'Expressão popular para quando o intestino faz muitos sons de roncos, estalos e borbulhos durante o dia.',
+  },
+  {
+    nome: 'Desconforto abdominal',
+    descricao:
+      'Incômodo leve e contínuo que não chega a ser dor, mas faz a pessoa perceber constantemente que há algo diferente na barriga.',
+  },
 ];
+
+/**
+ * Migrações de schema idempotentes para instalações já existentes, executadas
+ * antes do seed. Preservam todo o histórico já gravado no dispositivo.
+ */
+async function migrarSchema(db: SQLite.SQLiteDatabase): Promise<void> {
+  const colunas = await db.getAllAsync<{ name: string }>(
+    'PRAGMA table_info(catalogo_sensacoes)'
+  );
+  const temDescricao = colunas.some((c) => c.name === 'descricao');
+  if (!temDescricao) {
+    await db.execAsync('ALTER TABLE catalogo_sensacoes ADD COLUMN descricao TEXT;');
+  }
+}
 
 async function seedCatalogo(db: SQLite.SQLiteDatabase): Promise<void> {
   const alimentos = await db.getFirstAsync<{ total: number }>(
@@ -151,15 +244,26 @@ async function seedCatalogo(db: SQLite.SQLiteDatabase): Promise<void> {
     }
   }
 
-  const sensacoes = await db.getFirstAsync<{ total: number }>(
-    'SELECT COUNT(*) AS total FROM catalogo_sensacoes'
-  );
-  if ((sensacoes?.total ?? 0) === 0) {
-    for (const nome of SEED_SENSACOES) {
-      await db.runAsync(
-        'INSERT OR IGNORE INTO catalogo_sensacoes (nome, predefinido, ativo) VALUES (?, 1, 1)',
-        [nome]
-      );
-    }
+  // Sincroniza o catálogo de sensações (RN009) de forma idempotente: insere os
+  // itens novos, atualiza a descrição dos existentes e reativa os predefinidos.
+  for (const item of SEED_SENSACOES) {
+    await db.runAsync(
+      'INSERT OR IGNORE INTO catalogo_sensacoes (nome, descricao, predefinido, ativo) VALUES (?, ?, 1, 1)',
+      [item.nome, item.descricao]
+    );
+    await db.runAsync(
+      'UPDATE catalogo_sensacoes SET descricao = ?, predefinido = 1, ativo = 1 WHERE nome = ?',
+      [item.descricao, item.nome]
+    );
   }
+
+  // Desativa itens predefinidos antigos que saíram da lista da RN009. Eles
+  // permanecem na tabela para não quebrar o histórico já registrado (o JOIN por
+  // id continua resolvendo o nome), apenas deixam de aparecer na seleção.
+  const nomesAtuais = SEED_SENSACOES.map((s) => s.nome);
+  const placeholders = nomesAtuais.map(() => '?').join(', ');
+  await db.runAsync(
+    `UPDATE catalogo_sensacoes SET ativo = 0 WHERE predefinido = 1 AND nome NOT IN (${placeholders})`,
+    nomesAtuais
+  );
 }

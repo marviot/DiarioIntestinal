@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import { Checkbox, Divider, Text } from 'react-native-paper';
+import { Checkbox, Divider, IconButton, Text, Tooltip } from 'react-native-paper';
 
 export interface ItemSelecionavel {
   id: number;
   nome: string;
   categoria?: string;
+  descricao?: string;
 }
 
 interface Props {
@@ -45,14 +46,27 @@ export default function CheckboxList({ itens, selecionados, onToggle }: Props) {
             </>
           )}
           {lista.map((item) => (
-            <Checkbox.Item
+            <View
               key={item.id}
-              label={item.nome}
-              status={selecionados.has(item.id) ? 'checked' : 'unchecked'}
-              onPress={() => onToggle(item.id)}
-              position="leading"
-              style={{ paddingVertical: 0 }}
-            />
+              style={{ flexDirection: 'row', alignItems: 'center' }}
+            >
+              <Checkbox.Item
+                label={item.nome}
+                status={selecionados.has(item.id) ? 'checked' : 'unchecked'}
+                onPress={() => onToggle(item.id)}
+                position="leading"
+                style={{ flex: 1, paddingVertical: 0 }}
+              />
+              {item.descricao ? (
+                <Tooltip title={item.descricao} enterTouchDelay={150} leaveTouchDelay={4000}>
+                  <IconButton
+                    icon="information-outline"
+                    size={20}
+                    accessibilityLabel={`Como a pessoa costuma descrever: ${item.nome}`}
+                  />
+                </Tooltip>
+              ) : null}
+            </View>
           ))}
         </View>
       ))}
